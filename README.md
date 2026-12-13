@@ -17,6 +17,7 @@ SPECTRE reads the Riot Client already signed in on your PC. Nothing is uploaded,
 - **Lineup Library** — your own setups, saved locally
 - **Database** — agents, weapons and maps with real stats and callouts
 - **Overlays** — agent-select overlay, post-match card, OBS stream HUD (opens on your largest display)
+- **Discord Rich Presence** — shows the page you are on (match history, live match, store, crosshair lab) as a Discord activity, via the Nyllism app. Toggle it in Settings.
 
 ## Build
 
@@ -37,6 +38,46 @@ Artifacts land in `src-tauri/target/release/` and `src-tauri/target/release/bund
 ```
 
 or run `src-tauri\target\release\valorant-tracker.exe` directly.
+
+## Support & Pro
+
+Everything money-related lives in `src/support.js`. Fill in the `SUPPORT` object:
+
+```js
+const SUPPORT = {
+  pro:     'https://ko-fi.com/nyllo',   // swap for the Ko-fi shop product once it exists
+  kofi:    'https://ko-fi.com/nyllo',
+  discord: 'https://discord.gg/nyllism',
+  site:    ''                           // no in-app link uses this yet
+};
+```
+
+Links left empty show a reminder toast instead of opening a dead page, so nothing ships broken.
+
+- The sidebar card can be dismissed; the choice is remembered in `localStorage`.
+- SPECTRE is free, local and ad-free by design; ads cannot be served inside a desktop webview anyway (AdSense forbids app use).
+- Commercial use of Valorant branding and Riot's APIs needs a licence from Riot — donations and affiliate links are the safer middle ground.
+
+## Licensing
+
+Pro unlocks through a licence key, verified **offline** with Ed25519. Nothing is sent to a server.
+
+```bash
+node tools/licence.js init                      # once: creates tools/licence-secret.json
+node tools/licence.js mint --email a@b.c        # a lifetime key for a buyer
+node tools/licence.js mint --email a@b.c --days 365 --note "Discord name"
+node tools/licence.js verify SPX1.xxxx.yyyy     # check a key
+```
+
+`init` prints a public key — paste it into `src/licence.js` as `LICENCE_PUBLIC_KEY`. The secret file stays on your machine, is gitignored, and must never be shipped in the installer.
+
+**Workflow for a Ko-fi sale:** buyer pays → Ko-fi emails you the address → run `mint --email` → send the key. The script prints a ready-to-paste message. The buyer enters it under Settings → Support & Pro → Enter key, and the key is stored in their local settings JSON.
+
+Keys look like `SPX1.<payload>.<signature>` and carry `{ tier, email, issued, expires }`. They work on any PC and survive reinstalls as long as the user keeps the string.
+
+What Pro currently unlocks: the **Mono** and **Gold** overlay themes. Everything else in the Pro modal is a roadmap item — don't advertise it as available until it exists.
+
+Because verification is offline, a determined user can patch the JS. For a $5 tool this is the right trade-off: no server, no account, no telemetry. If that stops being acceptable, move verification to a licence server and keep the same key format.
 
 ## Notes
 

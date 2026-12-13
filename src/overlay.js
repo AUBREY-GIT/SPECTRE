@@ -210,6 +210,7 @@ bridge
   .getSettings()
   .then((s) => {
     if (s && s.overlayColumns) columns = { ...columns, ...s.overlayColumns };
+    if (s && s.overlayTheme) document.body.dataset.theme = s.overlayTheme;
   })
   .catch(() => {});
 

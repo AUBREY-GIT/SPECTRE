@@ -10,6 +10,7 @@ use tauri::tray::{TrayIconBuilder, TrayIconEvent, MouseButton, MouseButtonState}
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 
 mod stats;
+mod discord;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Lockfile {
@@ -837,6 +838,11 @@ fn live_blocking() -> Result<serde_json::Value, String> {
                 .cloned()
                 .unwrap_or_else(|| (agent_id.chars().take(8).collect(), String::new()));
             let (name, tag) = name_map.get(&puuid).cloned().unwrap_or_default();
+            let account_level = p
+                .get("PlayerIdentity")
+                .and_then(|i| i.get("AccountLevel"))
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0);
             let base = base_pd.clone();
             let hdrs = headers.clone();
             let slot = &slots[i];
@@ -855,6 +861,7 @@ fn live_blocking() -> Result<serde_json::Value, String> {
                     "agentId": agent_id,
                     "agent": agent_name,
                     "agentIcon": agent_icon,
+                    "accountLevel": account_level,
                     "tier": stats.get("tier").cloned().unwrap_or(serde_json::json!(0)),
                     "tierName": stats.get("tierName").cloned().unwrap_or(serde_json::json!("—")),
                     "team": team,
@@ -1805,6 +1812,161 @@ fn friends_blocking() -> Result<serde_json::Value, String> {
     Ok(serde_json::json!({ "friends": friends }))
 }
 
+// ── live player stats + party ────────────────────────────────────────────
+
+fn live_stats_cache() -> &'static Mutex<HashMap<String, (Instant, serde_json::Value)>> {
+    static C: std::sync::OnceLock<Mutex<HashMap<String, (Instant, serde_json::Value)>>> =
+        std::sync::OnceLock::new();
+    C.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn player_recent_stats(puuid: &str, base_pd: &str, headers: &[(&str, String)]) -> serde_json::Value {
+    if let Ok(g) = live_stats_cache().lock() {
+        if let Some((at, v)) = g.get(puuid) {
+            if at.elapsed().as_secs() < 900 {
+                return v.clone();
+            }
+        }
+    }
+    let hist_url = format!(
+        "{}/match-history/v1/history/{}?startIndex=0&endIndex=5",
+        base_pd, puuid
+    );
+    let hist = http_get_retry(&hist_url, headers, 2).unwrap_or(serde_json::json!({}));
+    let ids: Vec<String> = hist
+        .get("History")
+        .and_then(|h| h.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|e| e.get("MatchID").and_then(|v| v.as_str()).map(|s| s.to_string()))
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let (mut matches, mut wins, mut kills, mut deaths, mut assists) = (0u32, 0u32, 0u32, 0u32, 0u32);
+    let (mut rounds, mut kast, mut fb, mut fd, mut clutch) = (0u32, 0u32, 0u32, 0u32, 0u32);
+    let (mut acs, mut adr, mut hs, mut damage) = (0u32, 0u32, 0u32, 0u32);
+
+    for id in &ids {
+        let url = format!("{}/match-details/v1/matches/{}", base_pd, id);
+        let data = match http_get(&url, headers) {
+            Ok(d) => d,
+            Err(_) => continue,
+        };
+        let deep = crate::stats::deep(&data, puuid);
+        let line = match deep.get("p").and_then(|p| p.get(&puuid)) {
+            Some(l) if l.is_object() => l.clone(),
+            _ => continue,
+        };
+        let g = |k: &str| line.get(k).and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+        matches += 1;
+        kills += g("kills");
+        deaths += g("deaths");
+        assists += g("assists");
+        kast += g("kast");
+        fb += g("fb");
+        fd += g("fd");
+        clutch += g("clutch");
+        acs += g("acs");
+        adr += g("adr");
+        hs += g("hsPct");
+        damage += g("dmg");
+        rounds += deep.get("played").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+        let my_team = line.get("team").and_then(|v| v.as_str()).unwrap_or("");
+        let won = data
+            .get("roundResults")
+            .and_then(|r| r.as_array())
+            .map(|rs| {
+                let b = rs.iter().filter(|r| r.get("winningTeam").and_then(|v| v.as_str()) == Some("Blue")).count();
+                let rd = rs.iter().filter(|r| r.get("winningTeam").and_then(|v| v.as_str()) == Some("Red")).count();
+                if my_team == "Blue" { b > rd } else { rd > b }
+            })
+            .unwrap_or(false);
+        if won { wins += 1; }
+    }
+
+    let out = if matches == 0 {
+        serde_json::json!({ "puuid": puuid, "matches": 0 })
+    } else {
+        let m = matches as f64;
+        let r = rounds.max(1) as f64;
+        serde_json::json!({
+            "puuid": puuid,
+            "matches": matches,
+            "winRate": ((wins as f64 / m) * 100.0).round() as u32,
+            "kd": ((kills as f64 / deaths.max(1) as f64) * 100.0).round() / 100.0,
+            "kpr": ((kills as f64 / r) * 100.0).round() / 100.0,
+            "kast": ((kast as f64 / m)).round() as u32,
+            "srv": (100.0 - (deaths as f64 / r) * 100.0).round() as i64,
+            "hs": (hs as f64 / m).round() as u32,
+            "adr": (adr as f64 / m).round() as u32,
+            "acs": (acs as f64 / m).round() as u32,
+            "dmg": (damage as f64 / m).round() as u32,
+            "fb": fb,
+            "fd": fd,
+            "clutch": clutch,
+            "kills": kills,
+            "deaths": deaths,
+            "assists": assists
+        })
+    };
+
+    if let Ok(mut g) = live_stats_cache().lock() {
+        if g.len() > 300 {
+            g.clear();
+        }
+        g.insert(puuid.to_string(), (Instant::now(), out.clone()));
+    }
+    out
+}
+
+fn live_stats_blocking(puuids: Vec<String>) -> Result<serde_json::Value, String> {
+    let (_lock, token, entitlement, my_puuid, region, shard, cv) = ensure_session()?;
+    let base_pd = format!("https://pd.{}.a.pvp.net", shard);
+    let base_glz = format!("https://glz-{}-1.{}.a.pvp.net", region, shard);
+    let headers = auth_headers(&token, &entitlement, &cv);
+
+    // the local player's party
+    let mut party: Vec<String> = Vec::new();
+    if let Ok(p) = http_get(&format!("{}/parties/v1/players/{}", base_glz, my_puuid), &headers) {
+        let pid = p.get("CurrentPartyID").and_then(|v| v.as_str()).unwrap_or("");
+        if !pid.is_empty() && pid != "00000000-0000-0000-0000-000000000000" {
+            if let Ok(details) = http_get(&format!("{}/parties/v1/parties/{}", base_glz, pid), &headers) {
+                if let Some(members) = details.get("Members").and_then(|v| v.as_array()) {
+                    for m in members {
+                        let subj = m.get("Subject").and_then(|v| v.as_str()).unwrap_or("");
+                        if !subj.is_empty() {
+                            party.push(subj.to_string());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let results = std::sync::Mutex::new(Vec::<serde_json::Value>::new());
+    std::thread::scope(|scope| {
+        for pu in &puuids {
+            let pu = pu.clone();
+            let base = base_pd.clone();
+            let hdrs = headers.clone();
+            let slot = &results;
+            scope.spawn(move || {
+                let v = player_recent_stats(&pu, &base, &hdrs);
+                if let Ok(mut g) = slot.lock() {
+                    g.push(v);
+                }
+            });
+        }
+    });
+    let stats = results.into_inner().unwrap_or_default();
+
+    Ok(serde_json::json!({
+        "party": party,
+        "stats": stats
+    }))
+}
+
 // ── windows: post-match popup + stream overlay ───────────────────────────
 
 fn pending_post() -> &'static Mutex<String> {
@@ -1959,6 +2121,13 @@ async fn get_friends() -> Result<serde_json::Value, String> {
 }
 
 #[tauri::command]
+async fn get_live_stats(puuids: Vec<String>) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || live_stats_blocking(puuids))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn get_profile(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
     let res = tauri::async_runtime::spawn_blocking(profile_blocking)
         .await
@@ -2033,6 +2202,21 @@ async fn get_last_match() -> Result<serde_json::Value, String> {
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+#[tauri::command]
+fn set_presence(page: String, detail: Option<String>) -> serde_json::Value {
+    discord::set_activity(&page, detail.as_deref())
+}
+
+#[tauri::command]
+fn clear_presence() {
+    discord::clear();
+}
+
+#[tauri::command]
+fn presence_status() -> serde_json::Value {
+    discord::status()
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
@@ -2092,6 +2276,11 @@ pub fn run() {
             if let Some(w) = app.get_webview_window("main") {
                 place_on_target(&w, "center");
             }
+            // Discord Rich Presence
+            discord::start_heartbeat();
+            std::thread::spawn(|| {
+                let _ = discord::set_activity("home", None);
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -2099,10 +2288,11 @@ pub fn run() {
             get_library, save_library,
             open_external, get_connection, get_profile, get_live, get_history,
             get_match_summary, get_last_match, get_weapon_stats, get_baselines, get_agent_picks,
-            get_stream_stats, get_career, get_store, get_loadout, get_friends,
+            get_stream_stats, get_career, get_store, get_loadout, get_friends, get_live_stats,
             show_postmatch, pending_postmatch, open_match_in_main,
             show_stream, hide_stream, minimize_window, close_window, show_notification,
-            show_overlay, hide_overlay, export_csv
+            show_overlay, hide_overlay, export_csv,
+            set_presence, clear_presence, presence_status
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -141,3 +141,29 @@ body { font-family: var(--display); color: var(--text); font-size: 13px; user-se
 .pick.best .pick-n { color: var(--good); font-weight: 700; }
 .pick-w { text-align: right; font-weight: 700; }
 .pick-g, .pick-a { text-align: right; color: var(--muted); font-size: 10.5px; }
+
+/* ── Pro themes (applied via body[data-theme]) ── */
+body[data-theme="mono"] {
+  --panel: rgba(10, 11, 13, .95);
+  --line: #3b4148;
+  --text: #eef2f5;
+  --muted: #98a4ad;
+  --accent: #dfe6ea;
+  --good: #a7e6cd;
+  --warn: #eef2f5;
+}
+body[data-theme="mono"] .bar .mark { background: #dfe6ea; }
+body[data-theme="mono"] .bar .phase.live { border-color: rgba(223, 230, 234, .4); }
+
+body[data-theme="gold"] {
+  --panel: rgba(20, 15, 7, .95);
+  --line: #4c3f22;
+  --text: #f4ecdc;
+  --muted: #b4a382;
+  --accent: #d8b45a;
+  --good: #83d6ab;
+  --warn: #f2d98a;
+}
+body[data-theme="gold"] .bar .mark { background: #d8b45a; }
+body[data-theme="gold"] .bar .phase.live { border-color: rgba(216, 180, 90, .45); }
+

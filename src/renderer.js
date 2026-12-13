@@ -73,6 +73,10 @@ function go(page, opts = {}) {
   document.querySelectorAll('.bn-item').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
   $('content').scrollTop = 0;
   renderPage(page);
+  const presenceOn = !state.settings || state.settings.discordPresence !== false;
+  if (presenceOn && window.bridge && bridge.setPresence) {
+    try { bridge.setPresence(page, opts.detail || null).catch(() => {}); } catch {}
+  }
 }
 function renderPage(page) {
   if (page === 'skills') renderSkills();
@@ -453,105 +457,188 @@ function bindMatchRows(root) {
 
 /* ═══════════ LIVE ═══════════ */
 let livePoll = null;
+let LIVE_DATA = null;
+let LIVE_STATS = null;
+let LIVE_PARTY = null;
+let LIVE_STATS_MATCH = null;
+let LIVE_STATS_BUSY = false;
 
-function liveForm(form) {
-  const list = form || [];
-  if (!list.length) return '<span class="live-form"></span>';
-  return `<span class="live-form">${list.map((x) => `<i class="${x === 'W' ? 'w' : 'l'}">${x}</i>`).join('')}</span>`;
+function liveGrade(kind, v) {
+  const t = {
+    kast: [75, 68, 60, 50],
+    srv: [70, 62, 55, 45],
+    hs: [30, 24, 18, 12]
+  }[kind] || [100, 80, 60, 40];
+  const n = Number(v) || 0;
+  if (n >= t[0]) return 'good';
+  if (n < t[3]) return 'bad';
+  return '';
+}
+
+async function ensureLiveStats(players, matchId) {
+  if (LIVE_STATS_BUSY) return;
+  if (LIVE_STATS_MATCH === matchId && LIVE_STATS) return;
+  LIVE_STATS_BUSY = true;
+  try {
+    const res = await bridge.getLiveStats(players.map((p) => p.puuid));
+    LIVE_STATS = {};
+    (res.stats || []).forEach((s) => { if (s && s.puuid) LIVE_STATS[s.puuid] = s; });
+    LIVE_PARTY = new Set(res.party || []);
+    LIVE_STATS_MATCH = matchId;
+  } catch {
+    LIVE_STATS = {};
+  }
+  LIVE_STATS_BUSY = false;
+  if (state.page === 'live' && LIVE_DATA) drawLive();
+}
+
+function liveStat(p, key) {
+  const s = LIVE_STATS && LIVE_STATS[p.puuid];
+  return s && s.matches ? s[key] : null;
 }
 
 function liveRow(p) {
-  const s = p.stats || {};
-  const t = tierOf(p.tier || s.tier || 0);
-  const wr = s.winRate;
-  return `<div class="live-row">
-    <span class="live-agent">${p.agentIcon ? `<img src="${esc(p.agentIcon)}" alt="">` : ''}</span>
-    <span class="live-name">${esc(p.label || p.name || 'Unknown')}${p.smurf ? '<i class="live-smurf">!</i>' : ''}<small>${esc(p.agent || '')}</small></span>
-    <span class="live-rank">${t.small ? `<img src="${esc(t.small)}" alt="">` : ''}<span>${esc(s.tierName || p.tierName || '—')}</span></span>
-    <span class="live-wr ${wr >= 55 ? 'good' : wr <= 40 ? 'bad' : ''}">${wr != null ? `${wr}%` : '—'}</span>
-    ${liveForm(s.form)}
+  const s = LIVE_DATA || {};
+  const st = (LIVE_STATS && LIVE_STATS[p.puuid]) || null;
+  const t = tierOf(p.tier || (p.stats && p.stats.tier) || 0);
+  const level = p.accountLevel || (p.stats && p.stats.level) || 0;
+  const isParty = LIVE_PARTY && LIVE_PARTY.has(p.puuid);
+  const stat = (k, fallback) => (st && st.matches ? st[k] : fallback);
+  const kills = stat('kills', 0);
+  const deaths = stat('deaths', 0);
+  const diff = st && st.matches ? kills - deaths : null;
+  const kd = stat('kd', null);
+  const kpr = stat('kpr', null);
+  const adr = stat('adr', null);
+  const kast = stat('kast', null);
+  const srv = stat('srv', null);
+  const hs = stat('hs', null);
+  const clutch = stat('clutch', null);
+
+  return `<div class="lvt-row ${isParty ? 'party' : ''}">
+    <div class="lvt-agent">
+      <span class="lvt-lvl">${level || '—'}</span>
+      ${p.agentIcon ? `<img src="${esc(p.agentIcon)}" alt="">` : ''}
+      <span class="lvt-name">${esc(p.label || p.name || 'Player')}${isParty ? '<i class="party-tag">PARTY</i>' : ''}</span>
+    </div>
+    <div class="lvt-rank">${t.small ? `<img src="${esc(t.small)}" alt="">` : ''}</div>
+    <div class="lvt-kd">
+      ${st && st.matches ? `<b>${kills}-${deaths}</b><em class="${diff >= 0 ? 'up' : 'down'}">${diff > 0 ? '+' : ''}${diff}</em>` : '<span class="lvt-dash">—</span>'}
+    </div>
+    <div class="lvt-n">${stat('assists', '—')}</div>
+    <div class="lvt-n">${st && st.matches ? `${st.fb}-${st.fd}` : '—'}</div>
+    <div class="lvt-n ${kd >= 1 ? 'good' : kd != null && kd < 0.8 ? 'bad' : ''}">${kd != null ? fx(kd) : '—'}</div>
+    <div class="lvt-n">${kpr != null ? fx(kpr) : '—'}</div>
+    <div class="lvt-n">${adr ?? '—'}</div>
+    <div class="lvt-n ${liveGrade('kast', kast)}">${kast != null ? `${kast}%` : '—'}</div>
+    <div class="lvt-n ${liveGrade('srv', srv)}">${srv != null ? `${srv}%` : '—'}</div>
+    <div class="lvt-n ${liveGrade('hs', hs)}">${hs != null ? `${hs}%` : '—'}</div>
+    <div class="lvt-n">${clutch ?? '—'}</div>
   </div>`;
 }
 
-function liveTeam(label, cls, list, score) {
-  return `<div class="card live-team">
-    <div class="card-head"><h2>${label}</h2><span class="sub">${score != null ? `${score} rounds` : `${list.length} players`}</span></div>
-    ${list.length ? list.map(liveRow).join('') : '<div class="rep-empty">No players yet.</div>'}
+function teamAvg(list, key) {
+  if (!LIVE_STATS) return null;
+  const vals = list.map((p) => LIVE_STATS[p.puuid]).filter((s) => s && s.matches);
+  if (!vals.length) return null;
+  return vals.reduce((a, s) => a + (Number(s[key]) || 0), 0) / vals.length;
+}
+
+function matchupBar(mine, theirs) {
+  const kdM = teamAvg(mine, 'kd'), kdT = teamAvg(theirs, 'kd');
+  const wrM = teamAvg(mine, 'winRate'), wrT = teamAvg(theirs, 'winRate');
+  const acsM = teamAvg(mine, 'acs'), acsT = teamAvg(theirs, 'acs');
+  const cmp = (a, b, fmt) => {
+    if (a == null || b == null) return '<span class="mu-pill">—</span><span class="mu-pill">—</span>';
+    return `<span class="mu-pill ${a >= b ? 'up' : 'down'}">${fmt(a)}</span><span class="mu-pill ${b >= a ? 'up' : 'down'}">${fmt(b)}</span>`;
+  };
+  return `<div class="lvt-matchup">
+    <div class="mu-label"><b>MATCHUP</b><span>last 5 games · avg</span></div>
+    <div class="mu-group"><span class="mu-k">K/D</span>${cmp(kdM, kdT, (v) => fx(v))}</div>
+    <div class="mu-group"><span class="mu-k">WIN %</span>${cmp(wrM, wrT, (v) => `${Math.round(v)}%`)}</div>
+    <div class="mu-group"><span class="mu-k">ACS</span>${cmp(acsM, acsT, (v) => Math.round(v))}</div>
   </div>`;
+}
+
+function liveTable(label, list, score) {
+  return `<div class="card lvt-card">
+    <div class="card-head"><h2>${label}</h2><span class="sub">${score != null ? `${score} rounds` : `${list.length} players`}</span></div>
+    <div class="lvt-scroll">
+      <div class="lvt-head">
+        <span>Agent</span><span>Rank</span><span>K-D</span><span>A</span><span>FK-FD</span>
+        <span>K/D</span><span>KPR</span><span>ADR</span><span>KAST</span><span>SRV</span><span>HS%</span><span>1vX</span>
+      </div>
+      ${list.map(liveRow).join('')}
+    </div>
+  </div>`;
+}
+
+function drawLive() {
+  const host = $('liveBody');
+  if (!host) return;
+  const d = LIVE_DATA;
+  if (!d) {
+    $('liveSub').textContent = 'No match in progress.';
+    host.innerHTML = `<div class="card live-empty">
+      <div class="live-empty-icon">◎</div>
+      <h3>No match in progress</h3>
+      <p>Queue into Valorant and this page fills in automatically — agent-select scouting first, then the live scoreboard with per-player stats.</p>
+      <p class="stat-hint">Reads the local client only. Nothing is uploaded.</p>
+    </div>`;
+    return;
+  }
+  const players = d.players || [];
+  const mine = players.filter((p) => p.team === d.myTeam);
+  const theirs = players.filter((p) => p.team !== d.myTeam);
+  const other = d.myTeam === 'Blue' ? 'Red' : 'Blue';
+  const scores = d.scores || {};
+  const inGame = d.phase === 'in-game';
+  const known = scores[d.myTeam] != null || scores[other] != null;
+  const partyCount = LIVE_PARTY ? LIVE_PARTY.size : 0;
+
+  $('liveSub').textContent = `${d.map || 'Unknown map'} · ${String(d.mode || '').toUpperCase()} · ${inGame ? 'in game' : 'agent select'}${partyCount > 1 ? ` · ${partyCount}-stack` : ''}`;
+  if (window.bridge && bridge.setPresence && (!state.settings || state.settings.discordPresence !== false)) {
+    try { bridge.setPresence('live', `${d.map || 'Live match'} · ${inGame ? 'in game' : 'agent select'}`).catch(() => {}); } catch {}
+  }
+
+  host.innerHTML = `
+    <div class="card live-score">
+      <div class="ls-team"><span>${esc(d.myTeam || 'Blue')} · You</span><b>${known ? (scores[d.myTeam] ?? 0) : '—'}</b></div>
+      <div class="ls-mid"><span>${esc(d.map || 'Unknown map')}</span><small>${inGame ? (known ? 'in game' : 'score not exposed') : 'agent select'}</small></div>
+      <div class="ls-team right"><span>${esc(other)}</span><b>${known ? (scores[other] ?? 0) : '—'}</b></div>
+    </div>
+    ${matchupBar(mine, theirs)}
+    ${LIVE_STATS_BUSY ? '<div class="lvt-loading">Reading each player\'s last 5 games…</div>' : ''}
+    ${liveTable('Your team', mine, known ? (scores[d.myTeam] ?? 0) : null)}
+    ${liveTable('Opponents', theirs, known ? (scores[other] ?? 0) : null)}
+    <p class="stat-hint" style="margin-top:12px">Stats are each player's last 5 matches: K/D, KPR, ADR, KAST, survival, headshot and 1vX. Party members are marked PARTY.</p>`;
 }
 
 function renderLive() {
   const host = $('liveBody');
   if (!host) return;
-
-  const draw = (d) => {
-    const dot = $('navLiveDot');
-    if (dot) dot.classList.toggle('on', !!d);
-    const badge = $('liveBadge');
-    if (badge) badge.style.display = d ? 'inline-flex' : 'none';
-
-    if (!d) {
-      $('liveSub').textContent = 'No match in progress.';
-      host.innerHTML = `<div class="card live-empty">
-        <div class="live-empty-icon">◎</div>
-        <h3>No match in progress</h3>
-        <p>Queue into Valorant and this page fills in automatically — agent-select scouting first, then the live scoreboard.</p>
-        <p class="stat-hint">Reads the local client only. Nothing is uploaded.</p>
-      </div>`;
-      return;
-    }
-
-    const players = d.players || [];
-    const mine = players.filter((p) => p.team === d.myTeam);
-    const theirs = players.filter((p) => p.team !== d.myTeam);
-    const other = d.myTeam === 'Blue' ? 'Red' : 'Blue';
-    const scores = d.scores || {};
-    const inGame = d.phase === 'in-game';
-    $('liveSub').textContent = `${d.map || 'Unknown map'} · ${String(d.mode || '').toUpperCase()} · ${inGame ? 'in game' : 'agent select'}`;
-
-    const known = scores[d.myTeam] != null || scores[other] != null;
-    host.innerHTML = `
-      <div class="card live-score">
-        <div class="ls-team"><span>${esc(d.myTeam || 'Blue')} · You</span><b>${known ? (scores[d.myTeam] ?? 0) : '—'}</b></div>
-        <div class="ls-mid"><span>${esc(d.map || 'Unknown map')}</span><small>${inGame ? 'in game' : 'agent select'}</small></div>
-        <div class="ls-team right"><span>${esc(other)}</span><b>${known ? (scores[other] ?? 0) : '—'}</b></div>
-      </div>
-      <div class="grid g-2" style="margin-top:14px">
-        ${liveTeam('Your team', 'blue', mine, known ? (scores[d.myTeam] ?? 0) : null)}
-        ${liveTeam('Opponents', 'red', theirs, known ? (scores[other] ?? 0) : null)}
-      </div>`;
-  };
-
-  let liveBusy = false;
   const load = async () => {
-    if (liveBusy) return;
-    liveBusy = true;
     try {
       const d = await bridge.getLive();
-      draw(d);
-      if (d && d.phase === 'agent-select' && state.page === 'live') {
-        const picks = await bridge.getAgentPicks(d.map).catch(() => null);
-        const list = picks ? ((picks.onMap && picks.onMap.length) ? picks.onMap : (picks.overall || [])) : [];
-        if (list.length && !$('livePicks')) {
-          const el = document.createElement('div');
-          el.className = 'card live-picks';
-          el.id = 'livePicks';
-          el.innerHTML = `<div class="card-head"><h2>Your best on ${esc(d.map || 'this map')}</h2><span class="sub">from your history</span></div>
-            <div class="live-pick-grid">${list.slice(0, 4).map((p, i) => `
-              <div class="live-pick ${i === 0 ? 'best' : ''}">
-                <b>${esc(p.agent)}</b><span>${p.games}g · ${p.wr}% · ${p.acs} ACS</span>
-              </div>`).join('')}</div>`;
-          host.insertBefore(el, host.firstChild);
-        }
+      LIVE_DATA = d;
+      const dot = $('navLiveDot');
+      if (dot) dot.classList.toggle('on', !!d);
+      const badge = $('liveBadge');
+      if (badge) badge.style.display = d ? 'inline-flex' : 'none';
+      if (d && d.matchId && d.matchId !== LIVE_STATS_MATCH) {
+        LIVE_STATS = null;
+        LIVE_PARTY = null;
+      }
+      drawLive();
+      if (d && d.players && d.players.length) {
+        ensureLiveStats(d.players, d.matchId);
       }
     } catch {
-      draw(null);
+      LIVE_DATA = null;
+      drawLive();
       $('liveSub').textContent = 'Riot client not ready.';
-    } finally {
-      liveBusy = false;
     }
   };
-
   load();
   const btn = $('btnLiveRefresh');
   if (btn && !btn.__bound) {
@@ -569,7 +656,6 @@ function renderLive() {
     }, 8000);
   }
 }
-
 function renderRecent() {
   const list = history().slice(0, 6);
   const host = $('recentRows');
@@ -661,8 +747,6 @@ function fillMatchFilters() {
   $('matchAgentFilter').innerHTML = '<option value="all">All agents</option>' + agents.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
 }
 
-/* ═══════════ DETAIL: MATCH ═══════════ */
-/* Match report v2 lives in report.js — openMatchDetail is defined there. */
 /* ═══════════ CAREER ═══════════ */
 let careerCache = null;
 
@@ -1275,6 +1359,7 @@ function syncSettings() {
   $('setClickThrough').checked = s.overlayClickThrough !== false;
   $('setAutoOverlay').checked = !!s.autoStartOverlay;
   $('setTray').checked = s.minimizeToTray !== false;
+  $('setDiscordPresence').checked = s.discordPresence !== false;
   $('setRegion').value = s.region || 'na';
   $('regionSelect').value = s.region || 'na';
   const c = s.overlayColumns || {};
@@ -1298,6 +1383,22 @@ $('setOpacity').addEventListener('input', (e) => {
 $('setClickThrough').addEventListener('change', (e) => saveSettings({ overlayClickThrough: e.target.checked }));
 $('setAutoOverlay').addEventListener('change', (e) => saveSettings({ autoStartOverlay: e.target.checked }));
 $('setTray').addEventListener('change', (e) => saveSettings({ minimizeToTray: e.target.checked }));
+$('setDiscordPresence').addEventListener('change', async (e) => {
+  const on = e.target.checked;
+  await saveSettings({ discordPresence: on });
+  const line = $('presenceState');
+  try {
+    if (on) {
+      await bridge.setPresence(state.page);
+      if (line) line.textContent = 'Shows the page you are on as a Discord activity.';
+    } else {
+      await bridge.clearPresence();
+      if (line) line.textContent = 'Rich Presence is off.';
+    }
+  } catch {
+    if (line) line.textContent = on ? 'Discord is not running.' : 'Rich Presence is off.';
+  }
+});
 $('setAutoPostMatch').addEventListener('change', (e) => saveSettings({ autoPostMatch: e.target.checked }));
 $('btnStream').addEventListener('click', async () => {
   try {
@@ -1559,6 +1660,9 @@ function fillDatalists() {
   fillDatalists();
   try { state.settings = await bridge.getSettings(); } catch { state.settings = {}; }
   syncSettings();
+  if (state.settings.discordPresence === false && bridge.clearPresence) {
+    try { bridge.clearPresence().catch(() => {}); } catch {}
+  }
 
   await loadProfile(false);
   await loadLog();

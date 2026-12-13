@@ -55,6 +55,12 @@ window.bridge = {
   getStore: () => invoke('get_store'),
   getLoadout: () => invoke('get_loadout'),
   getFriends: () => invoke('get_friends'),
+  getLiveStats: (puuids) => invoke('get_live_stats', { puuids }),
+
+  // discord rich presence
+  setPresence: (page, detail) => invoke('set_presence', { page, detail: detail || null }),
+  clearPresence: () => invoke('clear_presence'),
+  presenceStatus: () => invoke('presence_status'),
 
   // in-game layer
   showPostMatch: (id) => invoke('show_postmatch', { id }),

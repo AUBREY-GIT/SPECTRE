@@ -16,3 +16,6 @@ dist/
 .DS_Store
 Thumbs.db
 *.log
+
+# licence signing key (never commit)
+tools/licence-secret.json
