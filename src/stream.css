@@ -1,0 +1,54 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+
+:root {
+  --text: #F2F4F8;
+  --text-2: #A2AAB9;
+  --muted: #6E7788;
+  --accent: #FF4655;
+  --success: #35D39A;
+  --font: 'Plus Jakarta Sans', -apple-system, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #0B0D12; overflow: hidden; }
+body { font-family: var(--font); color: var(--text); user-select: none; -webkit-font-smoothing: antialiased; }
+
+.st {
+  position: relative; height: 100%; margin: 6px; border-radius: 18px;
+  display: flex; align-items: center; gap: 16px; padding: 0 18px;
+  background: linear-gradient(150deg, rgba(26, 31, 42, .96), rgba(16, 20, 27, .96));
+  border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .55);
+  overflow: hidden;
+}
+.st::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: linear-gradient(180deg, #FF5C69, #E0313F);
+}
+
+.st-rank { display: flex; align-items: center; gap: 10px; min-width: 168px; }
+.st-icon { width: 46px; height: 46px; display: grid; place-items: center; flex: none; }
+.st-icon img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .5)); }
+.st-tier { font-size: 16px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.st-rr { font-size: 11.5px; font-weight: 600; color: var(--text-2); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.st-rr b { color: var(--success); }
+.st-rr b.down { color: var(--accent); }
+
+.st-mid { flex: 1; min-width: 0; }
+.st-label { font-size: 9px; font-weight: 700; letter-spacing: .1em; color: var(--muted); }
+.st-form { display: flex; gap: 3px; margin-top: 7px; }
+.st-form i {
+  font-style: normal; width: 22px; height: 18px; border-radius: 6px;
+  display: grid; place-items: center; font-size: 9.5px; font-weight: 800;
+  background: rgba(255, 255, 255, .06); color: var(--text-2);
+}
+.st-form i.w { background: rgba(53, 211, 154, .16); color: var(--success); }
+.st-form i.l { background: rgba(255, 70, 85, .16); color: var(--accent); }
+
+.st-right { text-align: right; min-width: 74px; }
+.st-wr { font-size: 24px; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+
+.st-brand {
+  position: absolute; right: 14px; bottom: 7px;
+  font-size: 8px; font-weight: 800; letter-spacing: .2em; color: rgba(255, 255, 255, .16);
+}

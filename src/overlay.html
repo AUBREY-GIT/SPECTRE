@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Spectre overlay</title>
+  <link rel="stylesheet" href="overlay.css" />
+</head>
+<body>
+  <div class="overlay">
+    <div class="bar" id="dragBar">
+      <span class="mark"></span>
+      <strong>SPECTRE</strong>
+      <span class="phase" id="phaseTag">STANDBY</span>
+      <button id="btnLock" title="Unlock the panel to drag it">unlock</button>
+      <button id="btnClose" title="Stop overlay" aria-label="Stop overlay">×</button>
+    </div>
+    <div class="body" id="body">
+      <div class="waiting">Waiting for a match…</div>
+    </div>
+  </div>
+  <script src="bridge.js"></script>
+  <script src="overlay.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# build output
+src-tauri/target/
+node_modules/
+dist/
+
+# binaries
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.deb
+*.zip
+
+# local
+.vercel/
+.DS_Store
+Thumbs.db
+*.log

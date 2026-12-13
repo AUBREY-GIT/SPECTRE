@@ -1,0 +1,33 @@
+{
+  "productName": "SPECTRE",
+  "version": "1.0.0",
+  "identifier": "com.spectre.valtracker",
+  "build": {
+    "frontendDist": "../src",
+    "beforeDevCommand": "",
+    "beforeBuildCommand": ""
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "SPECTRE - Nyllism",
+        "width": 1640,
+        "height": 940,
+        "minWidth": 1200,
+        "minHeight": 720,
+        "decorations": false,
+        "transparent": false,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' ipc: http://ipc.localhost https://127.0.0.1 https://valorant-api.com https://media.valorant-api.com"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": ["icons/icon.ico"]
+  }
+}
