@@ -1355,6 +1355,17 @@ function renderSocial() {
 }
 
 /* ═══════════ SETTINGS ═══════════ */
+function applyPerformanceMode() {
+  const on = !!(state.settings && state.settings.performanceMode);
+  document.body.classList.toggle('perf', on);
+  const line = $('perfState');
+  if (line) {
+    line.textContent = on
+      ? 'On — animations, blur and hover motion are off for performance.'
+      : 'Off — smooth rounded UI with animations. Turn on to disable motion, blur and hover effects.';
+  }
+}
+
 function syncSettings() {
   const s = state.settings || {};
   const op = Math.round((s.overlayOpacity || 0.94) * 100);
@@ -1364,6 +1375,9 @@ function syncSettings() {
   $('setAutoOverlay').checked = !!s.autoStartOverlay;
   $('setTray').checked = s.minimizeToTray !== false;
   $('setDiscordPresence').checked = s.discordPresence !== false;
+  const perfBox = $('setPerfMode');
+  if (perfBox) perfBox.checked = !!s.performanceMode;
+  applyPerformanceMode();
   $('setRegion').value = s.region || 'na';
   $('regionSelect').value = s.region || 'na';
   const c = s.overlayColumns || {};
@@ -1387,6 +1401,11 @@ $('setOpacity').addEventListener('input', (e) => {
 $('setClickThrough').addEventListener('change', (e) => saveSettings({ overlayClickThrough: e.target.checked }));
 $('setAutoOverlay').addEventListener('change', (e) => saveSettings({ autoStartOverlay: e.target.checked }));
 $('setTray').addEventListener('change', (e) => saveSettings({ minimizeToTray: e.target.checked }));
+$('setPerfMode').addEventListener('change', async (e) => {
+  const on = e.target.checked;
+  await saveSettings({ performanceMode: on });
+  toast(on ? 'Performance mode on — animations and blur are off.' : 'Performance mode off — smooth motion is back.', true);
+});
 $('setDiscordPresence').addEventListener('change', async (e) => {
   const on = e.target.checked;
   await saveSettings({ discordPresence: on });

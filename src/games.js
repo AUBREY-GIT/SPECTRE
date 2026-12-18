@@ -157,10 +157,19 @@ function gmCardHTML(g) {
   </button>`;
 }
 
-function gmRenderHub() {
+function gmRenderHub(force = false) {
   const grid = $('hubGrid');
   if (!grid) return;
-  grid.innerHTML = GAME_LIST.map(gmCardHTML).join('');
+  // Only rebuild the cards when a status actually changes, so the entrance
+  // animation and hover states are not reset by the 6s detection poll.
+  const sig = GAME_LIST.map((g) => {
+    const st = gmStatus(g.id);
+    return `${g.id}:${st.tone}:${st.label}:${st.running ? 1 : 0}`;
+  }).join('|') + `|${state.profile && !state.profile.offline ? 'on' : 'off'}|${state.valorantReady ? '1' : '0'}`;
+  if (force || grid.dataset.sig !== sig || !grid.children.length) {
+    grid.dataset.sig = sig;
+    grid.innerHTML = GAME_LIST.map(gmCardHTML).join('');
+  }
   const auto = gmAutoOn();
   const toggle = $('hubAutoToggle');
   if (toggle) {

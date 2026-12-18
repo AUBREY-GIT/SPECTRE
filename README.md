@@ -6,6 +6,8 @@ SPECTRE reads the Riot Client already signed in on your PC. Nothing is uploaded,
 
 ## What's inside
 
+- **Smooth rounded UI** — rounded panels, fluid hover motion, staggered page and card entrances by default. Turn on **Performance mode** in Settings → Application to disable animations, blur and hover effects for maximum FPS.
+
 - **Multi-game hub** — choose Valorant, Overwatch 2, Fortnite, Rainbow Six Siege, Counter-Strike 2, Dota 2 or League of Legends. Auto-connect detects the game you launch and switches to it, or turn it off and pick manually.
 - **Overwatch 2** — competitive ranks by role, hero stats, playtime (OverFast, no key needed)
 - **Fortnite** — Battle Royale stats by mode/input plus the live daily item shop (fortnite-api.com; shop needs no key, stats need a free API key)

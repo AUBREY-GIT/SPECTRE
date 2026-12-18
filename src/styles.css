@@ -2418,5 +2418,250 @@ body:not([data-scope="valorant"]) .topbar #btnBell { display: none !important; }
   .gp-title-row h1 { font-size: 24px; }
 }
 
+/* ═══════════════════════════════════════════════════════════
+   SMOOTH DEFAULT — rounded surfaces, fluid motion
+   (Performance mode + reduced-motion turn this off below.)
+   ═══════════════════════════════════════════════════════════ */
+:root {
+  --ease: cubic-bezier(.22, .8, .3, 1);
+  --ease-pop: cubic-bezier(.34, 1.34, .64, 1);
+  --r-btn: 12px;
+  --r-card: 16px;
+  --r-panel: 22px;
+}
+
+/* rounded geometry */
+.card { border-radius: var(--r-card); }
+.stat { border-radius: 15px; }
+.hero { border-radius: var(--r-panel); }
+.rank-badge { border-radius: 18px; }
+.modal-card, .gc-card { border-radius: 20px; }
+.pro-card { border-radius: 20px; clip-path: none; }
+.support-card {
+  border-radius: var(--r-card);
+  clip-path: none;
+  box-shadow: 0 8px 22px rgba(0,0,0,.28);
+}
+.game-card {
+  border-radius: 19px;
+  clip-path: none;
+  box-shadow: 0 10px 26px rgba(0,0,0,.28);
+}
+.gc-mark, .gp-monogram { clip-path: none; border-radius: 14px; }
+.gc-mark { width: 50px; height: 50px; }
+.gp-monogram { width: 52px; height: 52px; }
+
+.btn { border-radius: var(--r-btn); clip-path: none; }
+.btn.sm { border-radius: 10px; }
+.btn.ghost { border-radius: var(--r-btn); }
+.icon-btn, .avatar-btn { border-radius: 12px; }
+.search-box input { border-radius: 13px; }
+.search-box { border-radius: 14px; }
+.select-sm, .seg, .seg button { border-radius: 11px; }
+.seg button { border-radius: 8px; }
+.chip { border-radius: 999px; padding-left: 11px; padding-right: 11px; }
+.badge, .rtag { border-radius: 6px; }
+.grade, .mh-perf .grade, .score-factor .grade { border-radius: 7px; }
+.thumb { border-radius: 10px; }
+.cell-agent img { border-radius: 9px; }
+.hero-art { border-radius: 18px; }
+.hero-form i { border-radius: 4px; }
+.row-match { border-radius: 12px; }
+.agent-card, .map-card { border-radius: 15px; }
+.acc-login, .acc-identity, .store-item, .loadout-gun { border-radius: 14px; }
+.acc-avatar, .friend-row, .career-row { border-radius: 12px; }
+.store-featured-head { border-radius: 14px 14px 10px 10px; }
+.mh-score em, .lvt-agent img { border-radius: 7px; }
+.party-tag { border-radius: 5px; padding: 2px 5px; }
+.lvt-row { border-radius: 10px; }
+.lvt-loading { border-radius: 11px; }
+.lvt-matchup { border-radius: 15px; }
+.mu-pill { border-radius: 9px; }
+.nav-item { border-radius: 12px; }
+.nav-item.active::before { border-radius: 4px; top: 7px; bottom: 7px; }
+.brand-mark { border-radius: 12px; }
+.hub-auto { border-radius: 15px; }
+.hub-detect { border-radius: 999px; padding-left: 15px; padding-right: 15px; }
+.gp-hero { border-radius: 20px; }
+.gp-rank { border-radius: 13px; }
+.gp-kpi { border-radius: 14px; }
+.gp-rankcard { border-radius: 16px; }
+.gp-mode-card { border-radius: 14px; }
+.gp-hero-cell img { border-radius: 10px; }
+.gp-res { border-radius: 6px; }
+.gp-meta span, .gp-chips span { border-radius: 7px; }
+.gp-error-icon { border-radius: 16px; }
+.fn-item { border-radius: 14px; }
+.gc-result { border-radius: 12px; }
+.gc-warn, .gc-auto-note { border-radius: 12px; }
+.gc-field input, .gc-field select, #connectionsCard input[type="password"] { border-radius: 12px; }
+.toast { border-radius: 14px !important; }
+input[type="text"], input[type="number"], input[type="date"], input[type="password"], select, textarea {
+  border-radius: 12px;
+}
+
+/* fluid interaction */
+.btn {
+  transition: transform .2s var(--ease), box-shadow .24s var(--ease), background .2s ease,
+    border-color .2s ease, color .2s ease, filter .2s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(0) scale(.965); }
+.btn.primary:hover { filter: brightness(1.06); box-shadow: 0 14px 32px rgba(255,70,85,.46); }
+.icon-btn, .avatar-btn {
+  transition: transform .2s var(--ease), background .2s ease, border-color .2s ease, box-shadow .24s var(--ease);
+}
+.icon-btn:hover, .avatar-btn:hover { transform: translateY(-1px) scale(1.03); }
+.nav-item {
+  transition: background .2s ease, color .2s ease, transform .2s var(--ease), box-shadow .24s var(--ease);
+}
+.nav-item:hover { transform: translateX(3px); }
+.nav-item:active { transform: translateX(1px) scale(.985); }
+.hub-auto { transition: transform .2s var(--ease), border-color .2s ease, background .2s ease, box-shadow .24s var(--ease); }
+.hub-auto:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(0,0,0,.25); }
+.hub-switch, .hub-switch i { transition: background .22s ease, transform .24s var(--ease-pop), box-shadow .24s ease; }
+.hub-link { transition: color .2s ease, transform .2s var(--ease); display: inline-block; }
+.hub-link:hover { transform: translateX(3px); }
+
+input[type="text"], input[type="number"], input[type="date"], input[type="password"], select, textarea,
+.gc-field input, .gc-field select, #connectionsCard input[type="password"] {
+  transition: border-color .2s ease, background .2s ease, box-shadow .22s ease;
+}
+input:focus, select:focus, textarea:focus,
+.gc-field input:focus, .gc-field select:focus, #connectionsCard input[type="password"]:focus {
+  box-shadow: 0 0 0 3px rgba(255,70,85,.16);
+}
+
+.card, .stat, .gp-kpi, .gp-rankcard, .gp-mode-card, .fn-item, .gc-result, .lvt-row, .row-match, .agent-card, .map-card {
+  transition: transform .24s var(--ease), box-shadow .28s var(--ease), border-color .2s ease, background .24s ease;
+}
+.stat:hover, .gp-kpi:hover, .gp-rankcard:hover, .gp-mode-card:hover, .fn-item:hover, .agent-card:hover, .map-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(0,0,0,.32);
+  border-color: var(--line-2);
+}
+.fn-item:hover { box-shadow: 0 14px 30px rgba(0,0,0,.32); }
+
+.game-card {
+  transition: transform .3s var(--ease), box-shadow .32s var(--ease), border-color .24s ease, background .3s ease;
+  will-change: transform;
+}
+.game-card:hover {
+  transform: translateY(-6px) scale(1.012);
+  box-shadow: 0 24px 50px rgba(0,0,0,.46), 0 0 36px color-mix(in srgb, var(--g) 20%, transparent);
+}
+.game-card:active { transform: translateY(-2px) scale(.995); }
+.game-card .gc-go b { transition: transform .22s var(--ease); display: inline-block; }
+.game-card:hover .gc-go b { transform: translateX(4px); }
+.gc-glow { transition: opacity .3s ease, transform .4s var(--ease); }
+.game-card:hover .gc-glow { opacity: .38; transform: scale(1.12); }
+
+/* page + card entrance */
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(14px) scale(.994); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes cardRise {
+  from { opacity: 0; transform: translateY(20px) scale(.965); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes modalPop {
+  from { opacity: 0; transform: translateY(16px) scale(.95); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes backdropIn { from { opacity: 0; } }
+@keyframes ambientDrift {
+  0%   { opacity: .86; transform: translate3d(0, 0, 0) scale(1); }
+  100% { opacity: 1; transform: translate3d(0, -14px, 0) scale(1.04); }
+}
+
+.page.active { animation: pageIn .42s var(--ease) backwards; }
+.page.active > * { animation: riseIn .5s var(--ease) backwards; }
+.page.active > *:nth-child(1) { animation-delay: .02s; }
+.page.active > *:nth-child(2) { animation-delay: .06s; }
+.page.active > *:nth-child(3) { animation-delay: .1s; }
+.page.active > *:nth-child(4) { animation-delay: .14s; }
+.page.active > *:nth-child(5) { animation-delay: .18s; }
+.page.active > *:nth-child(6) { animation-delay: .2s; }
+.page.active > *:nth-child(n+7) { animation-delay: .22s; }
+
+.hub-grid .game-card { animation: cardRise .55s var(--ease) backwards; }
+.hub-grid .game-card:nth-child(1) { animation-delay: .04s; }
+.hub-grid .game-card:nth-child(2) { animation-delay: .1s; }
+.hub-grid .game-card:nth-child(3) { animation-delay: .16s; }
+.hub-grid .game-card:nth-child(4) { animation-delay: .22s; }
+.hub-grid .game-card:nth-child(5) { animation-delay: .28s; }
+.hub-grid .game-card:nth-child(6) { animation-delay: .34s; }
+.hub-grid .game-card:nth-child(n+7) { animation-delay: .4s; }
+
+.modal { animation: backdropIn .22s ease backwards; }
+.modal:not([hidden]) .modal-card { animation: modalPop .32s var(--ease-pop) backwards; }
+
+body::before { animation: ambientDrift 14s ease-in-out infinite alternate; }
+
+/* ═══════════════════════════════════════════════════════════
+   PERFORMANCE MODE (Settings > Application)
+   kills motion, blur and hover transforms for max FPS.
+   ═══════════════════════════════════════════════════════════ */
+body.perf *,
+body.perf *::before,
+body.perf *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  will-change: auto !important;
+}
+body.perf .game-card:hover,
+body.perf .game-card:active,
+body.perf .stat:hover,
+body.perf .gp-kpi:hover,
+body.perf .gp-rankcard:hover,
+body.perf .gp-mode-card:hover,
+body.perf .fn-item:hover,
+body.perf .agent-card:hover,
+body.perf .map-card:hover,
+body.perf .btn:hover,
+body.perf .btn:active,
+body.perf .icon-btn:hover,
+body.perf .avatar-btn:hover,
+body.perf .nav-item:hover,
+body.perf .nav-item:active,
+body.perf .hub-auto:hover,
+body.perf .hub-link:hover,
+body.perf .game-card:hover .gc-go b,
+body.perf .game-card:hover .gc-glow {
+  transform: none !important;
+}
+body.perf .game-card,
+body.perf .game-card:hover,
+body.perf .stat:hover,
+body.perf .gp-kpi:hover,
+body.perf .gp-rankcard:hover,
+body.perf .gp-mode-card:hover,
+body.perf .fn-item:hover,
+body.perf .support-card,
+body.perf .card,
+body.perf .hero {
+  box-shadow: none !important;
+}
+body.perf .modal { background: rgba(5, 7, 10, .92); }
+body.perf .topbar { background: #0f1419; }
+body.perf .sidebar { background: #10161c; }
+body.perf .gc-glow { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
 
 
