@@ -57,7 +57,8 @@ function toast(msg, ok) {
 
 /* ── router ────────────────────────────────── */
 const PAGES = {
-  home: 'Home', matches: 'Matches', live: 'Live', career: 'Career', account: 'Account', agents: 'Agents', maps: 'Maps',
+  hub: 'Game Hub', home: 'Dashboard', matches: 'Matches', live: 'Live', career: 'Career', account: 'Account', agents: 'Agents', maps: 'Maps',
+  overwatch: 'Overwatch 2', fortnite: 'Fortnite', r6: 'R6 Siege', cs2: 'CS2', dota: 'Dota 2', lol: 'League of Legends',
   analytics: 'Analytics', weapons: 'Weapons', compare: 'Compare',
   lineups: 'Lineups', crosshairs: 'Crosshairs', database: 'Database',
   skills: 'Skills', performance: 'Performance', goals: 'Goals',
@@ -73,6 +74,9 @@ function go(page, opts = {}) {
   document.querySelectorAll('.bn-item').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
   $('content').scrollTop = 0;
   renderPage(page);
+  if (typeof onPageChange === 'function') {
+    try { onPageChange(page, opts); } catch (err) { console.warn('onPageChange', err); }
+  }
   const presenceOn = !state.settings || state.settings.discordPresence !== false;
   if (presenceOn && window.bridge && bridge.setPresence) {
     try { bridge.setPresence(page, opts.detail || null).catch(() => {}); } catch {}
@@ -1621,10 +1625,13 @@ async function loadProfile(announce) {
       $('connDot').className = 'conn-dot off';
       $('connText').textContent = when ? `Offline · last sync ${when}` : 'Client offline';
       $('heroAct').textContent = 'Last sync';
-      if (announce) toast('Riot client is not ready — showing your last sync.');
+      try { const c = await bridge.getConnection(); state.valorantReady = !!c.connected; } catch { state.valorantReady = false; }
+      if (announce) toast('Riot client is not ready - showing your last sync.');
+      if (typeof window.__spectreHubRefresh === 'function') { try { window.__spectreHubRefresh(); } catch {} }
       return;
     }
     const conn = await bridge.getConnection();
+    state.valorantReady = !!conn.connected;
     $('connDot').className = `conn-dot ${conn.connected ? 'on' : 'off'}`;
     $('connText').textContent = conn.connected ? `Client connected · ${String(conn.region || 'na').toUpperCase()}` : 'Client offline';
     if (announce) toast('Refreshed.', true);
@@ -1636,8 +1643,10 @@ async function loadProfile(announce) {
     $('heroNext').innerHTML = '<span style="color:var(--muted)">Sign in to the Riot Client (or restart it), then press Refresh.</span>';
     $('connDot').className = 'conn-dot off';
     $('connText').textContent = 'Riot client not ready';
+    state.valorantReady = false;
     if (announce) toast(msg);
   }
+  if (typeof window.__spectreHubRefresh === 'function') { try { window.__spectreHubRefresh(); } catch {} }
 }
 
 async function loadLog() {
@@ -1663,6 +1672,8 @@ function fillDatalists() {
   if (state.settings.discordPresence === false && bridge.clearPresence) {
     try { bridge.clearPresence().catch(() => {}); } catch {}
   }
+
+  try { if (typeof initGameHub === 'function') await initGameHub(); } catch (err) { console.warn('game hub', err); }
 
   await loadProfile(false);
   await loadLog();

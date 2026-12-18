@@ -11,6 +11,7 @@ use tauri::menu::{MenuBuilder, MenuItemBuilder};
 
 mod stats;
 mod discord;
+mod games;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Lockfile {
@@ -2292,7 +2293,10 @@ pub fn run() {
             show_postmatch, pending_postmatch, open_match_in_main,
             show_stream, hide_stream, minimize_window, close_window, show_notification,
             show_overlay, hide_overlay, export_csv,
-            set_presence, clear_presence, presence_status
+            set_presence, clear_presence, presence_status,
+            games::detect_games, games::ow_search, games::ow_profile,
+            games::fortnite_profile, games::fortnite_shop, games::r6_profile,
+            games::cs2_profile, games::dota_profile, games::lol_profile
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

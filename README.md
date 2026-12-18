@@ -6,6 +6,14 @@ SPECTRE reads the Riot Client already signed in on your PC. Nothing is uploaded,
 
 ## What's inside
 
+- **Multi-game hub** — choose Valorant, Overwatch 2, Fortnite, Rainbow Six Siege, Counter-Strike 2, Dota 2 or League of Legends. Auto-connect detects the game you launch and switches to it, or turn it off and pick manually.
+- **Overwatch 2** — competitive ranks by role, hero stats, playtime (OverFast, no key needed)
+- **Fortnite** — Battle Royale stats by mode/input plus the live daily item shop (fortnite-api.com; shop needs no key, stats need a free API key)
+- **Rainbow Six Siege** — Ranked Flex and Solo/Duo boards, operator stats (Arenyze public API; free key)
+- **Counter-Strike 2** — lifetime K/D, headshot %, accuracy, MVPs, weapon kills (Steam Web API; free key)
+- **Dota 2** — recent matches, KDA, GPM, rank (OpenDota, no key needed)
+- **League of Legends** — local League client: summoner, ranks, recent matches (no key needed)
+
 - **Dashboard** — rank, RR progress, session, recent form, SPECTRE score with S/A/B/C/D grades
 - **Match history** — Tracker-style rows with date, score, MVP/placement, rank at the time, performance score, ADR, ACS, HS%
 - **Match report** — five tabs: overview, round-by-round kill feed, economy, duel matrix, advanced stats (KAST, damage delta, first bloods, trades, clutches, plants/defuses, attack/defence splits)

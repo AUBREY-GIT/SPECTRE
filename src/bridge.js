@@ -57,6 +57,17 @@ window.bridge = {
   getFriends: () => invoke('get_friends'),
   getLiveStats: (puuids) => invoke('get_live_stats', { puuids }),
 
+  // multi-game hub
+  detectGames: () => invoke('detect_games'),
+  owSearch: (name) => invoke('ow_search', { name }),
+  owProfile: (playerId) => invoke('ow_profile', { playerId }),
+  fortniteProfile: (name, key) => invoke('fortnite_profile', { name, key }),
+  fortniteShop: () => invoke('fortnite_shop'),
+  r6Profile: (name, platform, key) => invoke('r6_profile', { name, platform, key }),
+  cs2Profile: (steam, key) => invoke('cs2_profile', { steam, key }),
+  dotaProfile: (account) => invoke('dota_profile', { account }),
+  lolProfile: (leaguePath) => invoke('lol_profile', { leaguePath: leaguePath || null }),
+
   // discord rich presence
   setPresence: (page, detail) => invoke('set_presence', { page, detail: detail || null }),
   clearPresence: () => invoke('clear_presence'),

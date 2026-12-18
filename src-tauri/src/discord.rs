@@ -276,6 +276,13 @@ fn presence_text(page: &str, detail: Option<&str>) -> (String, String) {
     let detail = detail.map(str::trim).filter(|d| !d.is_empty());
     let pair = |d: &str, s: &str| (d.to_string(), s.to_string());
     match page {
+        "hub" => pair("Choosing a game", "SPECTRE multi-game hub"),
+        "overwatch" => pair("Tracking Overwatch 2", "Ranks - hero stats - playtime"),
+        "fortnite" => pair("Tracking Fortnite", "Battle Royale stats and shop"),
+        "r6" => pair("Tracking Rainbow Six Siege", "Ranked boards and operators"),
+        "cs2" => pair("Tracking Counter-Strike 2", "Lifetime stats from Steam"),
+        "dota" => pair("Tracking Dota 2", "Recent matches from OpenDota"),
+        "lol" => pair("Tracking League of Legends", "Local client - ranks - matches"),
         "matches" => pair("Reviewing match history", "SPECTRE - Valorant companion"),
         "detail" => pair(
             "Reading a match report",

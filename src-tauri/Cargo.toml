@@ -1,6 +1,6 @@
 [package]
 name = "valorant-tracker"
-version = "1.0.0"
+version = "1.1.0"
 description = "Valorant tracker"
 edition = "2021"
 

@@ -17,14 +17,23 @@
       </div>
       <div class="brand-text">
         <strong>SPECTRE</strong>
-        <span>Valorant · Nyllism</span>
+        <span>Multi-game · Nyllism</span>
       </div>
     </div>
 
-    <div class="nav-group">
+    <div class="nav-group nav-hub">
+      <div class="nav-label">SPECTRE</div>
+      <button class="nav-item" data-page="hub">
+        <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z"/></svg>Game Hub
+      </button>
+    </div>
+
+    <div id="gameNav"></div>
+
+    <div class="nav-group" data-game="valorant">
       <div class="nav-label">Overview</div>
       <button class="nav-item active" data-page="home">
-        <svg viewBox="0 0 24 24"><path d="M12 3 3 10v11h6v-6h6v6h6V10l-9-7Z"/></svg>Home
+        <svg viewBox="0 0 24 24"><path d="M12 3 3 10v11h6v-6h6v6h6V10l-9-7Z"/></svg>Dashboard
       </button>
       <button class="nav-item" data-page="matches">
         <svg viewBox="0 0 24 24"><path d="M4 4h16v4H4V4Zm0 6h16v4H4v-4Zm0 6h16v4H4v-4Z"/></svg>Matches
@@ -41,7 +50,7 @@
       </button>
     </div>
 
-    <div class="nav-group">
+    <div class="nav-group" data-game="valorant">
       <div class="nav-label">Analytics</div>
       <button class="nav-item" data-page="agents">
         <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6ZM4 22c0-4 3.6-7 8-7s8 3 8 7h-2c0-2.8-2.7-5-6-5s-6 2.2-6 5H4Z"/></svg>Agents
@@ -60,7 +69,7 @@
       </button>
     </div>
 
-    <div class="nav-group">
+    <div class="nav-group" data-game="valorant">
       <div class="nav-label">Progress</div>
       <button class="nav-item" data-page="skills">
         <svg viewBox="0 0 24 24"><path d="m12 2 2.6 5.9 6.4.6-4.8 4.3 1.4 6.3L12 16l-5.6 3.1 1.4-6.3L3 8.5l6.4-.6L12 2Z"/></svg>Skills
@@ -73,7 +82,7 @@
       </button>
     </div>
 
-    <div class="nav-group">
+    <div class="nav-group" data-game="valorant">
       <div class="nav-label">Library</div>
       <button class="nav-item" data-page="lineups">
         <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></svg>Lineups
@@ -86,7 +95,7 @@
       </button>
     </div>
 
-    <div class="nav-group">
+    <div class="nav-group" data-game="valorant">
       <div class="nav-label">Community</div>
       <button class="nav-item" data-page="leaderboards">
         <svg viewBox="0 0 24 24"><path d="M4 3h4v6H4V3Zm6 4h4v10h-4V7Zm6 3h4v7h-4v-7ZM2 21h20v-2H2v2Z"/></svg>Leaderboards
@@ -141,8 +150,39 @@
 
     <div class="content" id="content">
 
+      <!-- ═══════════ GAME HUB ═══════════ -->
+      <section class="page active" id="page-hub">
+        <div class="hub-wrap">
+          <div class="hub-hero">
+            <div class="hub-kicker"><i></i>SPECTRE MULTI-GAME</div>
+            <h1>Choose your game.<span class="hub-dash"></span></h1>
+            <p class="hub-lead">One companion for every game you play. SPECTRE connects to local game clients and public stats services, and only ever shows real data.</p>
+            <div class="hub-controls">
+              <button class="hub-auto" id="hubAutoToggle" type="button" role="switch" aria-checked="true">
+                <span class="hub-switch"><i></i></span>
+                <span class="hub-auto-copy"><b>Auto-connect</b><small id="hubAutoSub">Detect a running game and switch to it</small></span>
+              </button>
+              <span class="hub-detect" id="hubDetect"><i></i><span id="hubDetectText">Scanning for running games…</span></span>
+            </div>
+          </div>
+          <div class="hub-grid" id="hubGrid"></div>
+          <div class="hub-foot">
+            <span>Local-first · keys and stats stay on this PC · OverFast · OpenDota · fortnite-api · Arenyze · Steam</span>
+            <button class="hub-link" id="hubKeysBtn" type="button">API keys &amp; connections →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════ OTHER GAME PAGES ═══════════ -->
+      <section class="page game-page" id="page-overwatch"><div class="gp-body" id="overwatchBody"></div></section>
+      <section class="page game-page" id="page-fortnite"><div class="gp-body" id="fortniteBody"></div></section>
+      <section class="page game-page" id="page-r6"><div class="gp-body" id="r6Body"></div></section>
+      <section class="page game-page" id="page-cs2"><div class="gp-body" id="cs2Body"></div></section>
+      <section class="page game-page" id="page-dota"><div class="gp-body" id="dotaBody"></div></section>
+      <section class="page game-page" id="page-lol"><div class="gp-body" id="lolBody"></div></section>
+
       <!-- ═══════════ HOME ═══════════ -->
-      <section class="page active" id="page-home">
+      <section class="page" id="page-home">
         <div class="page-head">
           <div>
             <h1>Player Dashboard</h1>
@@ -604,10 +644,40 @@
           </div>
         </div>
 
+        <div class="card" style="margin-top:14px" id="connectionsCard">
+          <div class="card-head">
+            <h2>Game connections</h2>
+            <span class="sub">Keys stay on this PC</span>
+          </div>
+          <p class="stat-hint" style="margin-bottom:16px;line-height:1.75;max-width:980px">
+            Overwatch 2 (OverFast), Dota 2 (OpenDota), Valorant and League of Legends (local clients) work without any key.
+            Fortnite, Rainbow Six Siege and Counter-Strike 2 use a free public API key that you paste here. Keys are stored in your
+            local SPECTRE data file and sent only to that game's API.
+          </p>
+          <div class="grid g-2">
+            <label class="field">
+              <span>Fortnite API key <button class="gc-link" type="button" data-open-url="https://fortnite-api.com/">fortnite-api.com →</button></span>
+              <input type="password" id="setFortniteKey" placeholder="Paste your fortnite-api.com key" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field">
+              <span>Rainbow Six Siege API key <button class="gc-link" type="button" data-open-url="https://r6.arenyze.com">r6.arenyze.com →</button></span>
+              <input type="password" id="setR6Key" placeholder="Paste your Arenyze API key" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field">
+              <span>Steam Web API key (CS2) <button class="gc-link" type="button" data-open-url="https://steamcommunity.com/dev/apikey">steamcommunity.com/dev/apikey →</button></span>
+              <input type="password" id="setSteamKey" placeholder="Paste your Steam Web API key" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field">
+              <span>League of Legends folder (optional — only if auto-detect misses it)</span>
+              <input type="text" id="setLeaguePath" placeholder="C:\Riot Games\League of Legends" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+        </div>
+
         <div class="card" style="margin-top:14px">
           <div class="card-head">
             <h2>Support &amp; Pro</h2>
-            <span class="sub">v1.0.0 · Nyllism</span>
+            <span class="sub">v1.1.0 · Nyllism</span>
           </div>
           <div class="grid g-2">
             <div style="display:flex;flex-direction:column;gap:14px">
@@ -622,7 +692,7 @@
               </div>
             </div>
             <div style="display:flex;flex-direction:column;justify-content:center">
-              <div class="pro-row"><span>Version</span><b>1.0.0</b></div>
+              <div class="pro-row"><span>Version</span><b>1.1.0</b></div>
               <div class="pro-row"><span>Licence</span><b id="licenceValue">Free</b></div>
               <div class="pro-row"><span>Your data</span><b>Local only</b></div>
               <div class="pro-row"><span>Ads &amp; trackers</span><b>None</b></div>
@@ -874,10 +944,27 @@
   </div>
 </div>
 
+<!-- ═══════════ CONNECT GAME MODAL ═══════════ -->
+<div class="modal" id="gameConnect" hidden>
+  <div class="modal-card gc-card" role="dialog" aria-modal="true" aria-labelledby="gcTitle">
+    <div class="modal-head">
+      <div>
+        <span class="gc-kicker" id="gcKicker">CONNECT</span>
+        <h2 id="gcTitle">Connect game</h2>
+      </div>
+      <button class="modal-x" id="gcClose" type="button" aria-label="Close">×</button>
+    </div>
+    <p class="gc-copy" id="gcCopy"></p>
+    <div id="gcBody"></div>
+    <p class="gc-note" id="gcNote"></p>
+  </div>
+</div>
+
 <script src="bridge.js"></script>
 <script src="vendor/tweetnacl.js"></script>
 <script src="licence.js"></script>
 <script src="renderer.js"></script>
+<script src="games.js"></script>
 <script src="extras.js"></script>
 <script src="report.js"></script>
 <script src="library.js"></script>
