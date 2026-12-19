@@ -69,6 +69,7 @@ window.bridge = {
   lolProfile: (leaguePath) => invoke('lol_profile', { leaguePath: leaguePath || null }),
 
   // discord rich presence
+  discordConnect: () => invoke('discord_connect'),
   setPresence: (page, detail) => invoke('set_presence', { page, detail: detail || null }),
   clearPresence: () => invoke('clear_presence'),
   presenceStatus: () => invoke('presence_status'),
@@ -98,6 +99,8 @@ window.bridge = {
   // window
   minimizeWindow: () => invoke('minimize_window'),
   closeWindow: () => invoke('close_window'),
+  toggleMaximizeWindow: () => invoke('toggle_maximize_window'),
+  isWindowMaximized: () => invoke('is_window_maximized'),
   openExternal: (url) => invoke('open_external', { url }),
 
   // events (polling-based)

@@ -161,11 +161,11 @@ function lineChart(svg, tip, pts, opts) {
   const span = Math.max(0.001, max - min);
   const X = (i) => P + (i / (pts.length - 1)) * (W - P * 2);
   const Y = (v) => H - P - ((v - min) / span) * (H - P * 2);
-  const accent = opts.color || '#FF4655';
+  const accent = opts.color || 'var(--primary)';
 
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ');
   const area = `${line} L${X(pts.length - 1).toFixed(1)},${H} L${X(0).toFixed(1)},${H} Z`;
-  const grid = [0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="${W}" y1="${(H * f).toFixed(0)}" y2="${(H * f).toFixed(0)}" stroke="#1D222C"/>`).join('');
+  const grid = [0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="${W}" y1="${(H * f).toFixed(0)}" y2="${(H * f).toFixed(0)}" stroke="rgba(238,241,236,.07)"/>`).join('');
   const dots = pts.map((p, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3" fill="${p.c || accent}" stroke="#0A0B0E" stroke-width="1.5"/>`).join('');
 
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -381,7 +381,7 @@ function renderRRChart() {
     label: `${x.name} · ${x.rr} RR${x.change ? ` (${x.change > 0 ? '+' : ''}${x.change})` : ''}`,
     c: x.change > 0 ? 'var(--success)' : x.change < 0 ? 'var(--accent)' : '#6BA6FF'
   }));
-  lineChart($('rrChart'), $('rrTip'), pts, { id: 'rr', color: '#FF4655' });
+  lineChart($('rrChart'), $('rrTip'), pts, { id: 'rr', color: 'var(--primary)' });
   $('rrSub').textContent = pts.length ? `${pts.length} ranked updates` : '';
   $('rrAxis').innerHTML = hist.length
     ? `<span>${esc(hist[0].name)} · ${hist[0].rr || 0} RR</span><span>${esc(hist[hist.length - 1].name)} · ${hist[hist.length - 1].rr || 0} RR</span>` : '';
@@ -1108,7 +1108,7 @@ function openMapDetail(name) {
       </div>
     </div>
   `);
-  lineChart($('mapChart'), $('mapTip'), pts, { id: 'map', color: '#FF4655' });
+  lineChart($('mapChart'), $('mapTip'), pts, { id: 'map', color: 'var(--primary)' });
   bindMatchRows($('detailBody'));
 }
 
@@ -1187,7 +1187,7 @@ function renderPerformance() {
   lineChart($('acsChart'), $('acsTip'), chrono.map((m) => ({
     v: m.acs || 0, label: `${m.map} · ${m.acs} ACS`,
     c: m.result === 'win' ? 'var(--success)' : 'var(--accent)'
-  })), { id: 'acs', color: '#FF4655' });
+  })), { id: 'acs', color: 'var(--ice)' });
   $('acsSub').textContent = `average ${Math.round(meanAcs)}`;
 
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -1388,6 +1388,7 @@ function syncSettings() {
   $('setAutoPostMatch').checked = s.autoPostMatch !== false;
   $('btnStream').textContent = state.streamOpen ? 'Hide stream overlay' : 'Show stream overlay';
   $('btnOverlayToggle').textContent = state.overlayOpen ? 'Close overlay' : 'Open overlay';
+  if (typeof applyAppearance === 'function') applyAppearance();
 }
 
 async function saveSettings(patch) {
@@ -1587,31 +1588,125 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closePalette(); closeNotifs(); }
 });
 
+const SPECTRE_CHANGELOG = [
+  {
+    id: 'next',
+    version: 'Next',
+    date: 'Dec 18, 2026',
+    title: 'Appearance, window controls & Discord Connect',
+    entries: [
+      'New ABA-inspired look: dark green glass panels, Bricolage + Geist type and glowing tiles.',
+      'Five themes (ABA, Spectre, Frost, Ember, Nebula) and four layouts (Dock, Icon rail, Top dock, Compact) in Settings > Appearance.',
+      'Window controls: minimize, maximize / restore and close in the top-right corner.',
+      'Social > Accounts: Connect Discord now runs real Discord OAuth and verifies your Nyllism server roles.',
+      'New Discord server button in the top bar and on the Game Hub.',
+      'New changelog menu behind the notification bell (this panel).',
+      'Fixed external links with query parameters opening the wrong page.'
+    ]
+  },
+  {
+    id: '1.1.1',
+    version: '1.1.1',
+    date: 'Dec 17, 2026',
+    title: 'Smooth UI + Performance mode',
+    entries: [
+      'Rounded, smooth interface with page, card and modal animations by default.',
+      'Performance mode in Settings > Application turns off animations, blur, shadows and hover motion.',
+      'Performance mode also applies to the in-game overlay.',
+      'Fluid buttons, focus rings and staggered card entrances.'
+    ]
+  },
+  {
+    id: '1.1.0',
+    version: '1.1.0',
+    date: 'Dec 17, 2026',
+    title: 'Multi-game hub',
+    entries: [
+      'Game Hub with Valorant, Overwatch 2, Fortnite, Rainbow Six Siege, Counter-Strike 2, Dota 2 and League of Legends.',
+      'Auto-connect detects the game you launch and switches to it, or pick a game yourself.',
+      'Game connections for Fortnite, Arenyze R6 and Steam Web API keys in Settings.',
+      'Discord Rich Presence now reports the page and game you are tracking.',
+      'Restored the match history page and recent matches on the dashboard.'
+    ]
+  },
+  {
+    id: '1.0.0',
+    version: '1.0.0',
+    date: 'Dec 13, 2026',
+    title: 'First release',
+    entries: [
+      'Valorant tracker fed by the local Riot Client: dashboard, match history and tabbed match reports.',
+      'Live match table with per-player last-5 stats, matchup bar and party tags.',
+      'Career, store, loadout, friends, nine skills and SPECTRE Score.',
+      'Crosshair Lab, lineup library and reference database.',
+      'Agent-select overlay, post-match card, OBS stream overlay and Discord Rich Presence.'
+    ]
+  }
+];
+const SPECTRE_DISCORD_URL = 'https://discord.gg/nyllism';
+
 function buildNotifications() {
-  const h = history();
-  const notes = [];
-  const recent = h.slice(0, 3);
-  const wins = recent.filter((m) => m.result === 'win').length;
-  if (recent.length && wins === 3) notes.push(['3 game win streak', 'You have won your last three tracked games.', 'good']);
-  const rr = recent.reduce((a, m) => a + (m.rrChange || 0), 0);
-  if (rr > 0) notes.push([`+${rr} RR recently`, 'Ranked points gained across your last games.', '']);
-  if (rr < 0) notes.push([`${rr} RR recently`, 'Ranked points lost across your last games.', 'warn']);
-  if (h.length) notes.push(['Match data synced', `${h.length} games loaded from the Valorant client.`, '']);
-  state.notifications = notes;
-  $('bellDot').hidden = notes.length === 0;
+  const latest = SPECTRE_CHANGELOG[0] && SPECTRE_CHANGELOG[0].id;
+  const seen = state.settings && state.settings.changelogSeen;
+  const dot = $('bellDot');
+  if (dot) dot.hidden = !latest || seen === latest;
 }
+
+function renderChangelog() {
+  const host = $('notifList');
+  if (!host) return;
+  host.innerHTML = SPECTRE_CHANGELOG.map((entry, idx) => `
+    <section class="cl-entry${idx === 0 ? ' is-latest' : ''}">
+      <div class="cl-head">
+        <span class="cl-badge">${esc(entry.version)}</span>
+        <span class="cl-date">${esc(entry.date)}</span>
+      </div>
+      <h3 class="cl-title">${esc(entry.title)}</h3>
+      <ul class="cl-list">${entry.entries.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>
+    </section>`).join('');
+}
+
 function openNotifs() {
-  $('notifPanel').classList.remove('hidden');
-  $('notifList').innerHTML = state.notifications.length ? state.notifications.map(([t, d, tone]) => `
-    <div style="padding:12px 16px;border-top:1px solid var(--line)">
-      <div style="font-size:12px;font-weight:600;color:${tone === 'good' ? 'var(--success)' : tone === 'warn' ? 'var(--warning)' : 'var(--text)'}">${esc(t)}</div>
-      <div style="font-size:11px;color:var(--text-2);margin-top:2px">${esc(d)}</div>
-    </div>`).join('') : '<div style="padding:18px;color:var(--muted);font-size:12px">Nothing new.</div>';
+  const panel = $('notifPanel');
+  const bg = $('notifBg');
+  if (!panel) return;
+  if (!panel.classList.contains('hidden')) { closeNotifs(); return; }
+  renderChangelog();
+  if (bg) bg.classList.remove('hidden');
+  panel.classList.remove('hidden');
+  const list = $('notifList');
+  if (list) list.scrollTop = 0;
+  const latest = SPECTRE_CHANGELOG[0] && SPECTRE_CHANGELOG[0].id;
+  if (latest && (!state.settings || state.settings.changelogSeen !== latest)) {
+    state.settings = state.settings || {};
+    state.settings.changelogSeen = latest;
+    const dot = $('bellDot');
+    if (dot) dot.hidden = true;
+    if (typeof saveSettings === 'function') saveSettings({ changelogSeen: latest }).catch(() => {});
+  }
 }
-function closeNotifs() { $('notifPanel').classList.add('hidden'); }
+
+function closeNotifs() {
+  const panel = $('notifPanel');
+  const bg = $('notifBg');
+  if (panel) panel.classList.add('hidden');
+  if (bg) bg.classList.add('hidden');
+}
+
 $('btnBell').addEventListener('click', openNotifs);
 $('notifBg').addEventListener('click', closeNotifs);
+const notifCloseBtn = $('notifClose');
+if (notifCloseBtn) notifCloseBtn.addEventListener('click', closeNotifs);
+const notifDiscordBtn = $('notifDiscord');
+if (notifDiscordBtn) {
+  notifDiscordBtn.addEventListener('click', () => bridge.openExternal(SPECTRE_DISCORD_URL).catch(() => {}));
+}
+const topDiscordBtn = $('btnDiscordServer');
+if (topDiscordBtn) {
+  topDiscordBtn.addEventListener('click', () => bridge.openExternal(SPECTRE_DISCORD_URL).catch(() => {}));
+}
 $('btnProfile').addEventListener('click', () => go('social'));
+
 
 /* ═══════════ SHARE CARD ═══════════ */$('btnHeroShare').addEventListener('click', async () => {
   const p = state.profile;
@@ -1732,7 +1827,7 @@ function fillDatalists() {
   /* Nyllism universe links */
   [['btnNyllismSite', 'https://nyllism.vercel.app'],
    ['btnNyllismPage', 'https://nyllism.vercel.app/apps/spectre/'],
-   ['btnNyllismDiscord', 'https://discord.gg/H9eHmGhxRa']].forEach(([id, url]) => {
+   ['btnNyllismDiscord', 'https://discord.gg/nyllism']].forEach(([id, url]) => {
     const b = $(id);
     if (b) b.addEventListener('click', () => bridge.openExternal(url));
   });
@@ -1741,7 +1836,7 @@ function fillDatalists() {
   if (addFriend) {
     addFriend.addEventListener('click', () => {
       toast('Friends sync through Nyllism — opening the Discord.');
-      bridge.openExternal('https://discord.gg/H9eHmGhxRa');
+      bridge.openExternal('https://discord.gg/nyllism');
     });
   }
 

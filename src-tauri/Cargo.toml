@@ -25,3 +25,5 @@ dirs = "5"
 base64 = "0.22"
 chrono = { version = "0.4", features = ["serde"] }
 once_cell = "1"
+getrandom = "0.2"
+sha2 = "0.11"

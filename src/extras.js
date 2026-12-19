@@ -230,12 +230,12 @@ function renderSkills() {
   lineChart($('anAcs'), $('anAcsTip'), chrono.map((m) => ({
     v: m.acs || 0, label: `${m.map} · ${m.acs} ACS`,
     c: m.result === 'win' ? 'var(--success)' : 'var(--accent)'
-  })), { id: 'anacs', color: '#FF4655' });
+  })), { id: 'anacs', color: 'var(--ice)' });
   $('anAcsSub').textContent = h.length ? `avg ${Math.round(h.reduce((a, m) => a + (m.acs || 0), 0) / h.length)}` : '';
 
   lineChart($('anHs'), $('anHsTip'), chrono.map((m) => ({
     v: m.hs || 0, label: `${m.map} · ${m.hs}% HS`, c: 'var(--warning)'
-  })), { id: 'anhs', color: '#E5B94E' });
+  })), { id: 'anhs', color: 'var(--amber)' });
   $('anHsSub').textContent = h.length ? `avg ${Math.round(h.reduce((a, m) => a + (m.hs || 0), 0) / h.length)}%` : '';
 
   const recent = h.slice(0, 12).reverse();
@@ -473,20 +473,39 @@ function inviteCode() {
   return `SPC${hash.toString(36).toUpperCase().slice(0, 5).padStart(5, 'X')}`;
 }
 
+let discordBusy = false;
+
 function renderAccounts() {
   const s = state.settings || {};
-  const discord = s.discordTag || '';
+  const profile = s.discordProfile && s.discordProfile.id ? s.discordProfile : null;
+  const legacyTag = !profile && s.discordTag ? s.discordTag : '';
+  const discord = profile ? (profile.displayName || profile.globalName || profile.username || 'Discord') : legacyTag;
   const riot = s.riotLinked ? (state.profile ? `${state.profile.name}#${state.profile.tag}` : 'Linked') : '';
-  $('linkSub').textContent = discord && riot ? 'Both linked' : discord || riot ? 'Partially linked' : 'Not linked';
+  $('linkSub').textContent = profile && riot ? 'Both linked' : profile || riot ? 'Partially linked' : 'Not linked';
+
+  let discordSub = 'Connect with Discord — opens Discord in your browser';
+  if (profile) {
+    const handle = profile.username ? `@${profile.username}` : '';
+    const server = profile.inGuild
+      ? (profile.tier1 ? 'Nyllism server · Tier 1' : 'Nyllism server')
+      : 'Not in the Nyllism server';
+    discordSub = `${handle ? handle + ' · ' : ''}${server}`;
+  } else if (legacyTag) {
+    discordSub = 'Saved name (not verified) — reconnect to verify';
+  } else if (discordBusy) {
+    discordSub = 'Waiting for approval in your browser…';
+  }
 
   $('linksBody').innerHTML = `
-    <div class="link-card">
-      <span class="ico discord">D</span>
+    <div class="link-card${profile ? ' is-linked' : ''}">
+      ${profile && profile.avatar ? `<img class="ico discord-avatar" src="${esc(profile.avatar)}" alt="">` : '<span class="ico discord">D</span>'}
       <div class="info">
-        <b>${discord ? esc(discord) : 'Discord'}</b>
-        <span>${discord ? 'Linked through Nyllism' : 'Sign in with Nyllism to link Discord'}</span>
+        <b>${discord ? esc(discord) : 'Discord'}${profile ? ' <i class="link-check">Connected</i>' : ''}</b>
+        <span>${esc(discordSub)}</span>
       </div>
-      <button class="btn sm" id="btnDiscord">${discord ? 'Change' : 'Connect'}</button>
+      ${profile
+        ? '<button class="btn sm" id="btnDiscord">Disconnect</button>'
+        : `<button class="btn sm${discordBusy ? ' busy' : ''}" id="btnDiscord"${discordBusy ? ' disabled' : ''}>${discordBusy ? 'Waiting…' : 'Connect'}</button>`}
     </div>
     <div class="link-card">
       <span class="ico riot">R</span>
@@ -497,7 +516,8 @@ function renderAccounts() {
       <button class="btn sm" id="btnRiot">${riot ? 'Re-detect' : 'Detect'}</button>
     </div>
     <p style="font-size:10.5px;color:var(--muted);line-height:1.6">
-      Discord linking opens <b>nyllism.vercel.app</b>'s sign-in, then stores your handle locally.
+      Discord Connect opens Discord's official sign-in in your browser and verifies your account through the Nyllism app.
+      SPECTRE stores only your Discord name, avatar and server roles — never your password or token.
       Riot linking reads the account already signed in to the game on this PC.
     </p>`;
 
@@ -506,24 +526,32 @@ function renderAccounts() {
 }
 
 async function connectDiscord() {
-  const current = state.settings.discordTag || '';
-  try { await bridge.openExternal(`${NYLLISM_BASE}/login`); } catch {}
-  if (typeof askText !== 'function') {
-    toast('Sign in on Nyllism, then set your handle in Settings.');
+  if (discordBusy) return;
+  const profile = state.settings && state.settings.discordProfile;
+  if (profile && profile.id) {
+    await saveSettings({ discordProfile: null, discordTag: '' });
+    renderAccounts();
+    toast('Discord disconnected.', true);
     return;
   }
-  const tag = await askText({
-    title: 'Connect Discord',
-    label: 'Your Discord username, as shown in Nyllism',
-    value: current,
-    ok: 'Link'
-  });
-  if (tag === null) return;
-  const clean = tag.trim().replace(/^@/, '');
-  if (!clean) { toast('No username entered.'); return; }
-  await saveSettings({ discordTag: clean });
+  if (!bridge.discordConnect) { toast('Discord connect is unavailable in this build.'); return; }
+  discordBusy = true;
   renderAccounts();
-  toast(`Discord linked: ${clean}`, true);
+  toast('Opening Discord in your browser — approve the request to connect.');
+  try {
+    const next = await bridge.discordConnect();
+    discordBusy = false;
+    if (!next || !next.id) throw new Error('Discord did not return a profile.');
+    await saveSettings({ discordProfile: next, discordTag: next.username || '' });
+    renderAccounts();
+    const where = next.inGuild ? (next.tier1 ? ' · Nyllism server · Tier 1' : ' · Nyllism server') : '';
+    toast(`Discord connected: ${next.displayName || next.username}${where}`, true);
+  } catch (err) {
+    discordBusy = false;
+    renderAccounts();
+    const msg = typeof err === 'string' ? err : (err && err.message) || 'Discord connection failed.';
+    toast(msg, false);
+  }
 }
 
 async function connectRiot() {

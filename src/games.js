@@ -9,31 +9,31 @@
 
 const GAME_LIST = [
   {
-    id: 'valorant', name: 'VALORANT', sub: 'Tactical 5v5 shooter', mono: 'V', accent: '#ff4655',
+    id: 'valorant', name: 'Valorant', sub: 'Tactical 5v5 shooter', mono: 'V', accent: '#ff4655',
     desc: 'Live match, career, store, loadout, overlays', source: 'Riot Client · local', page: 'home'
   },
   {
-    id: 'overwatch', name: 'OVERWATCH 2', sub: 'Hero shooter', mono: 'OW', accent: '#f99e1a',
+    id: 'overwatch', name: 'Overwatch 2', sub: 'Hero shooter', mono: 'OW', accent: '#f99e1a',
     desc: 'Competitive ranks, hero stats, playtime', source: 'OverFast · public profile', page: 'overwatch'
   },
   {
-    id: 'fortnite', name: 'FORTNITE', sub: 'Battle royale', mono: 'FN', accent: '#4d8dff',
+    id: 'fortnite', name: 'Fortnite', sub: 'Battle royale', mono: 'FN', accent: '#4d8dff',
     desc: 'BR stats, win rate, daily item shop', source: 'fortnite-api.com', page: 'fortnite'
   },
   {
-    id: 'r6', name: 'RAINBOW SIX SIEGE', sub: '5v5 tactical breach', mono: 'R6', accent: '#f5c518',
+    id: 'r6', name: 'Rainbow Six Siege', sub: '5v5 tactical breach', mono: 'R6', accent: '#f5c518',
     desc: 'Ranked Flex & Solo/Duo, operator stats', source: 'Arenyze R6 API', page: 'r6'
   },
   {
-    id: 'cs2', name: 'COUNTER-STRIKE 2', sub: 'Tactical FPS', mono: 'CS', accent: '#e8a33d',
+    id: 'cs2', name: 'Counter-Strike 2', sub: 'Tactical FPS', mono: 'CS', accent: '#e8a33d',
     desc: 'K/D, headshot %, accuracy, MVPs', source: 'Steam Web API', page: 'cs2'
   },
   {
-    id: 'dota', name: 'DOTA 2', sub: 'MOBA · 5v5', mono: 'D2', accent: '#c94a36',
+    id: 'dota', name: 'Dota 2', sub: 'MOBA · 5v5', mono: 'D2', accent: '#c94a36',
     desc: 'Recent matches, KDA, GPM, rank', source: 'OpenDota', page: 'dota'
   },
   {
-    id: 'lol', name: 'LEAGUE OF LEGENDS', sub: 'MOBA · 5v5', mono: 'L', accent: '#0ac8b9',
+    id: 'lol', name: 'League of Legends', sub: 'MOBA · 5v5', mono: 'L', accent: '#0ac8b9',
     desc: 'Local client, ranks, recent matches', source: 'League client · local', page: 'lol'
   }
 ];
@@ -251,14 +251,14 @@ function gmApplyScope() {
     const linked = GAME_LIST.filter((g) => g.id === 'valorant' || gmAccount(g.id) || (g.id === 'lol' && HUB.detected.includes('lol')));
     nav.innerHTML = linked.length ? `<div class="nav-group">
       <div class="nav-label">Your games</div>
-      ${linked.map((g) => `<button class="nav-item" type="button" data-game-link="${g.id}"><i class="nav-game-dot" style="background:${g.accent}"></i>${esc(g.name)}</button>`).join('')}
+      ${linked.map((g) => `<button class="nav-item" type="button" data-game-link="${g.id}" title="${esc(g.name)}"><i class="nav-game-dot" style="background:${g.accent}"></i>${esc(g.name)}</button>`).join('')}
     </div>` : '';
   } else if (GAME_BY_ID[scope] && scope !== 'valorant') {
     const g = GAME_BY_ID[scope];
     nav.innerHTML = `<div class="nav-group">
       <div class="nav-label">Playing</div>
-      <button class="nav-item active" type="button" data-game-link="${g.id}"><i class="nav-game-dot" style="background:${g.accent}"></i>${esc(g.name)}</button>
-      <button class="nav-item" type="button" data-page="hub"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z"/></svg>All games</button>
+      <button class="nav-item active" type="button" data-game-link="${g.id}" title="${esc(g.name)}"><i class="nav-game-dot" style="background:${g.accent}"></i>${esc(g.name)}</button>
+      <button class="nav-item" type="button" data-page="hub" title="All games"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z"/></svg>All games</button>
     </div>`;
   } else {
     nav.innerHTML = '';
@@ -373,6 +373,8 @@ function gmLoadPage(id, force = false) {
 function gmPaint(id, data) {
   const host = $(id + 'Body');
   if (!host) return;
+  const gp = GAME_BY_ID[id];
+  if (gp) host.style.setProperty('--g', gp.accent);
   if (id === 'overwatch') gmRenderOverwatch(data, host);
   else if (id === 'r6') gmRenderR6(host, data);
   else if (id === 'cs2') gmRenderCs2(host, data);
@@ -527,6 +529,7 @@ function gmFortniteProfileHTML(data) {
 }
 async function gmLoadFortnite(host, force) {
   const g = GAME_BY_ID.fortnite;
+  host.style.setProperty('--g', g.accent);
   const acc = gmAccount('fortnite') || {};
   host.innerHTML = `${gmHead(g, acc.name ? `Linked · ${acc.name}` : 'Not linked', { sub: 'Battle Royale stats and the daily item shop.' })}
     <div id="fnProfile"><div class="gp-loading"><span class="gp-spinner"></span>Loading Fortnite profile…</div></div>
@@ -1026,6 +1029,11 @@ async function initGameHub() {
   if (keysBtn && !keysBtn.__bound) {
     keysBtn.__bound = true;
     keysBtn.addEventListener('click', () => gmOpenSettings());
+  }
+  const hubDiscordBtn = $('hubDiscordBtn');
+  if (hubDiscordBtn && !hubDiscordBtn.__bound) {
+    hubDiscordBtn.__bound = true;
+    hubDiscordBtn.addEventListener('click', () => bridge.openExternal('https://discord.gg/nyllism'));
   }
   const modal = $('gameConnect');
   if (modal && !modal.__bound) {

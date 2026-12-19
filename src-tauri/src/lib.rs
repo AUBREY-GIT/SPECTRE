@@ -497,10 +497,57 @@ fn clear_matches(app: tauri::AppHandle) -> bool {
     true
 }
 
+#[cfg(target_os = "windows")]
+pub(crate) fn open_url_external(url: &str) -> Result<(), String> {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "shell32")]
+    extern "system" {
+        fn ShellExecuteW(
+            hwnd: *mut core::ffi::c_void,
+            operation: *const u16,
+            file: *const u16,
+            parameters: *const u16,
+            directory: *const u16,
+            show_cmd: i32,
+        ) -> isize;
+    }
+    let wide = |s: &str| -> Vec<u16> {
+        std::ffi::OsStr::new(s)
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect()
+    };
+    let file = wide(url);
+    let op = wide("open");
+    let result = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            op.as_ptr(),
+            file.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            1,
+        )
+    };
+    if result > 32 {
+        Ok(())
+    } else {
+        Err(format!("Could not open the browser (ShellExecute returned {result})."))
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn open_url_external(url: &str) -> Result<(), String> {
+    std::process::Command::new("xdg-open")
+        .arg(url)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn open_external(url: String) {
-    #[cfg(target_os = "windows")]
-    let _ = std::process::Command::new("cmd").args(["/C", "start", "", &url]).spawn();
+    let _ = open_url_external(&url);
 }
 
 #[tauri::command]
@@ -1069,6 +1116,18 @@ fn last_match_blocking() -> Result<serde_json::Value, String> {
 
 #[tauri::command]
 fn minimize_window(window: tauri::Window) { let _ = window.minimize(); }
+
+#[tauri::command]
+fn toggle_maximize_window(window: tauri::Window) -> bool {
+    let is_max = window.is_maximized().unwrap_or(false);
+    if is_max { let _ = window.unmaximize(); } else { let _ = window.maximize(); }
+    !is_max
+}
+
+#[tauri::command]
+fn is_window_maximized(window: tauri::Window) -> bool {
+    window.is_maximized().unwrap_or(false)
+}
 
 #[tauri::command]
 fn close_window(window: tauri::Window) { let _ = window.close(); }
@@ -2218,6 +2277,13 @@ fn presence_status() -> serde_json::Value {
     discord::status()
 }
 
+#[tauri::command]
+async fn discord_connect() -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(discord::connect_discord_blocking)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
@@ -2292,8 +2358,9 @@ pub fn run() {
             get_stream_stats, get_career, get_store, get_loadout, get_friends, get_live_stats,
             show_postmatch, pending_postmatch, open_match_in_main,
             show_stream, hide_stream, minimize_window, close_window, show_notification,
+            toggle_maximize_window, is_window_maximized,
             show_overlay, hide_overlay, export_csv,
-            set_presence, clear_presence, presence_status,
+            set_presence, clear_presence, presence_status, discord_connect,
             games::detect_games, games::ow_search, games::ow_profile,
             games::fortnite_profile, games::fortnite_shop, games::r6_profile,
             games::cs2_profile, games::dota_profile, games::lol_profile

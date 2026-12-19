@@ -95,3 +95,8 @@ Because verification is offline, a determined user can patch the JS. For a $5 to
 - Premier requires Riot Sign-On (OAuth) and is not exposed by the local client.
 - The loadout endpoint returns 404 on some client builds, so skins may be unavailable there.
 - SPECTRE is a community tool. Not affiliated with Riot Games.
+
+## Themes & layouts
+- Settings > Appearance: five themes (ABA, Spectre, Frost, Ember, Nebula) and four layouts (Dock, Icon rail, Top dock, Compact), applied instantly.
+- Window controls (minimize, maximize/restore, close) sit in the top-right corner.
+
